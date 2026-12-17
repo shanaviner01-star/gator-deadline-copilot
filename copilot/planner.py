@@ -18,14 +18,15 @@ MAX_PER_ITEM_PER_DAY = 2.5
 MIN_BLOCK = 0.5
 
 
-def _capacity(d: date) -> float:
-    return WEEKEND_CAPACITY if d.weekday() >= 5 else WEEKDAY_CAPACITY
+def _capacity(d: date, weekday: float = WEEKDAY_CAPACITY, weekend: float = WEEKEND_CAPACITY) -> float:
+    return weekend if d.weekday() >= 5 else weekday
 
 
-def build_plan(items: list[Assignment], now: datetime, horizon_days: int = 14) -> dict:
+def build_plan(items: list[Assignment], now: datetime, horizon_days: int = 14,
+               weekday_hours: float = WEEKDAY_CAPACITY, weekend_hours: float = WEEKEND_CAPACITY) -> dict:
     today = now.date()
     days = [today + timedelta(days=i) for i in range(horizon_days)]
-    remaining_cap = {d: _capacity(d) for d in days}
+    remaining_cap = {d: _capacity(d, weekday_hours, weekend_hours) for d in days}
     # Today: only count the hours left before ~11pm
     remaining_cap[today] = min(remaining_cap[today], max(0.0, 23 - now.hour - now.minute / 60))
 
@@ -67,7 +68,7 @@ def build_plan(items: list[Assignment], now: datetime, horizon_days: int = 14) -
         load[b.date] += b.hours
     workload = [{"date": d.isoformat(), "weekday": d.strftime("%a"),
                  "planned_hours": round(load[d.isoformat()], 1),
-                 "capacity": _capacity(d)} for d in days]
+                 "capacity": _capacity(d, weekday_hours, weekend_hours)} for d in days]
 
     return {
         "blocks": [b.to_dict() for b in blocks],

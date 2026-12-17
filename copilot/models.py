@@ -27,7 +27,9 @@ class Assignment:
     # Filled in by priority.score_assignments
     grade_share: float = 0.0                  # % of the final course grade this item is worth
     hours_left: float = 0.0
-    urgency: float = 0.0
+    urgency: float = 0.0                      # 0-1, from time left
+    impact: float = 0.0                       # 0-1, from grade share
+    pressure: float = 0.0                     # 0-1, from effort vs. time left
     priority: float = 0.0
     tier: str = ""
     risk: str = ""

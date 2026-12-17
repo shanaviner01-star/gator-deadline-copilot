@@ -63,14 +63,17 @@ def score_assignment(a: Assignment, now: datetime) -> Assignment:
     else:
         a.urgency = math.exp(-math.log(2) * a.hours_left / URGENCY_HALF_LIFE_HOURS)
     impact = min(a.grade_share / IMPACT_CAP, 1.0)
+    a.impact = round(impact, 3)
 
     # Roughly 4 focused hours per day available: how much of the runway does this eat?
     usable_hours = max(a.hours_left, 1) / 24 * 4
     pressure = min(a.est_hours / usable_hours, 1.0)
+    a.pressure = round(pressure, 3)
 
     a.priority = round(100 * (WEIGHTS["urgency"] * a.urgency
                               + WEIGHTS["impact"] * impact
                               + WEIGHTS["pressure"] * pressure), 1)
+    a.urgency = round(a.urgency, 3)
 
     # Tier
     if a.hours_left <= 0:
