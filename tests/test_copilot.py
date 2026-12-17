@@ -56,3 +56,17 @@ def test_planner_reports_conflicts_when_overloaded():
     crunch = [make(name=f"Exam {i}", days=1, pts=100, weight=50, total=300, group="Exams") for i in range(4)]
     plan = build_plan(score_assignments(crunch, NOW), NOW)
     assert plan["conflicts"], "24 hours of exams in one day should not fit"
+
+
+def test_more_study_hours_removes_conflicts():
+    ranked = score_assignments(demo_assignments(NOW), NOW)
+    tight = build_plan(ranked, NOW, weekday_hours=2, weekend_hours=2)
+    roomy = build_plan(ranked, NOW, weekday_hours=8, weekend_hours=8)
+    tight_h = sum(c["unscheduled_hours"] for c in tight["conflicts"])
+    roomy_h = sum(c["unscheduled_hours"] for c in roomy["conflicts"])
+    assert tight_h > roomy_h
+
+
+def test_score_breakdown_is_stored():
+    a = score_assignments([make(days=2)], NOW)[0]
+    assert 0 < a.urgency <= 1 and 0 <= a.impact <= 1 and 0 <= a.pressure <= 1
