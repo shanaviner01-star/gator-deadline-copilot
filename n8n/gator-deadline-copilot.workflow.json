@@ -1,0 +1,577 @@
+{
+  "name": "Gator Deadline Copilot",
+  "nodes": [
+    {
+      "id": "b8499697-dec0-4e5b-934d-7f81d3b2e9d1",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -380
+      ],
+      "parameters": {
+        "content": "## \ud83d\udc0a Gator Deadline Copilot\nPulls your UF Canvas assignments, ranks them by **urgency, grade weight and workload**, builds a load-balanced 2-week study plan, and emails you a daily digest.\n\n**Quick start:** leave `demo_mode = true` in Settings and click *Test workflow*.\n\n**Real Canvas:** set `demo_mode = false`, then add a *Header Auth* credential (`Authorization: Bearer <your Canvas token>`) to the three Canvas nodes.",
+        "width": 420,
+        "height": 300,
+        "color": 4
+      }
+    },
+    {
+      "id": "aa2f4c76-2da1-4b5e-b602-6c2df47d7c3f",
+      "name": "Canvas branch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        760,
+        260
+      ],
+      "parameters": {
+        "content": "### Live Canvas data\nCourses \u2192 assignment groups (for grade weights) + future assignments, merged and normalized to one clean item per assignment.",
+        "width": 900,
+        "height": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "923b713f-cea9-4987-abfd-504c934f6aa3",
+      "name": "AI + delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        -380
+      ],
+      "parameters": {
+        "content": "### AI coach + delivery\nTurn on **AI coach** after adding an OpenAI key (Header Auth `Authorization: Bearer sk-...`). Turn on **Email me the digest** after connecting Gmail. Both are off so the demo runs with zero setup.",
+        "width": 560,
+        "height": 230,
+        "color": 5
+      }
+    },
+    {
+      "id": "c3af0fd7-5afb-45f0-95c6-51e3544d2e70",
+      "name": "Every weekday 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "69ec8211-d146-4d21-9541-66a157220887",
+      "name": "Test workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e089a688-0f96-40ed-a18e-453e1442c9cf",
+      "name": "Dashboard API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "gator-copilot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c4cd7607-fcbc-4038-adb5-04e0fadf9cf2"
+    },
+    {
+      "id": "dad9dd95-0c0d-4b77-a03a-064eabc3c3e6",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc9fd230-d3a0-4966-aa04-37d8b1955dba",
+              "name": "demo_mode",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "be6f1d91-bdad-4d0f-8791-8bd835a87875",
+              "name": "canvas_base_url",
+              "value": "https://ufl.instructure.com",
+              "type": "string"
+            },
+            {
+              "id": "2a49ea46-0265-4e30-9c76-9df183dd74b9",
+              "name": "digest_email",
+              "value": "you@ufl.edu",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9b97f1cf-ab3c-4bdf-b5a7-5ecbef2882ef",
+      "name": "Demo mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "5de1fb18-d102-4e52-a703-093f3fa83f50",
+              "leftValue": "={{ $json.demo_mode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "31304cb8-656d-4410-a284-008065a437da",
+      "name": "Demo semester",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -40
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Demo semester\"\n// Generates a realistic UF Information Systems course load with due dates\n// relative to right now, so the workflow runs without any Canvas login.\nconst COURSES = {\n  'ISM 4212': ['Database Management', { Exams: 50, Projects: 30, Homework: 20 }],\n  'ISM 4113': ['Systems Analysis & Design', { Exams: 40, 'Team Project': 40, Quizzes: 20 }],\n  'ISM 4220': ['Business Data Communications', { Exams: 45, Labs: 35, Discussions: 20 }],\n  'ENT 3003': ['Principles of Entrepreneurship', { Pitch: 35, 'Case Studies': 40, Participation: 25 }],\n};\n// [course, name, group, points, daysFromNow, hour, groupPointsTotal, submitted]\nconst ITEMS = [\n  ['ISM 4212', 'SQL Homework 6: Joins & Subqueries', 'Homework', 20, 0, 23, 200, false],\n  ['ISM 4113', 'Quiz 8: UML Sequence Diagrams', 'Quizzes', 10, 1, 9, 120, false],\n  ['ISM 4220', 'Lab 5: Subnetting & Packet Tracer', 'Labs', 50, 1, 23, 350, false],\n  ['ENT 3003', 'Case Study: Warby Parker Go-to-Market', 'Case Studies', 100, 2, 23, 400, false],\n  ['ISM 4212', 'Exam 2: Normalization & Indexing', 'Exams', 100, 4, 18, 300, false],\n  ['ISM 4220', 'Discussion 9: Zero Trust Networks', 'Discussions', 10, 3, 23, 140, false],\n  ['ISM 4113', 'Team Project Milestone 3: System Design Doc', 'Team Project', 150, 6, 23, 500, false],\n  ['ENT 3003', 'Pitch Deck Draft', 'Pitch', 50, 8, 23, 200, false],\n  ['ISM 4212', 'Project Phase 2: ER Diagram + Schema', 'Projects', 75, 9, 23, 300, false],\n  ['ISM 4220', 'Exam 2', 'Exams', 100, 11, 18, 200, false],\n  ['ISM 4113', 'Quiz 9: Use Case Modeling', 'Quizzes', 10, 8, 9, 120, false],\n  ['ENT 3003', 'Weekly Reflection 11', 'Participation', 5, 5, 23, 75, false],\n  ['ISM 4212', 'SQL Homework 5: Aggregates', 'Homework', 20, -1, 23, 200, true],\n  ['ISM 4220', 'Lab 6: Wireshark Traffic Analysis', 'Labs', 50, 13, 23, 350, false],\n];\n\nconst now = new Date();\nreturn ITEMS.map(([code, name, group, pts, days, hour, total, submitted], i) => {\n  const due = new Date(now);\n  due.setDate(due.getDate() + days);\n  due.setHours(hour, hour === 23 ? 59 : 0, 0, 0);\n  const [courseName, weights] = COURSES[code];\n  return {\n    json: {\n      id: `demo-${i + 1}`,\n      course_code: code,\n      course_name: courseName,\n      name,\n      due_at: due.toISOString(),\n      points_possible: pts,\n      group_name: group,\n      group_weight: weights[group] ?? null,\n      group_points_total: total,\n      submitted,\n      html_url: `https://ufl.instructure.com/courses/demo/assignments/${i + 1}`,\n    },\n  };\n});\n"
+      }
+    },
+    {
+      "id": "5598b157-abb0-4000-9d2e-2fc951e3e39b",
+      "name": "Canvas: active courses",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        380
+      ],
+      "parameters": {
+        "url": "={{ $json.canvas_base_url }}/api/v1/courses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "enrollment_state",
+              "value": "active"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7f2c0f2d-3a4d-4ac5-a488-393ef7804e53",
+      "name": "Canvas: assignment groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        320
+      ],
+      "parameters": {
+        "url": "={{ $('Settings').first().json.canvas_base_url }}/api/v1/courses/{{ $json.id }}/assignment_groups",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "include[]",
+              "value": "assignments"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0eb1d154-b84d-4d54-b563-7868596b0dc5",
+      "name": "Canvas: upcoming assignments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        500
+      ],
+      "parameters": {
+        "url": "={{ $('Settings').first().json.canvas_base_url }}/api/v1/courses/{{ $json.id }}/assignments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "bucket",
+              "value": "future"
+            },
+            {
+              "name": "include[]",
+              "value": "submission"
+            },
+            {
+              "name": "order_by",
+              "value": "due_at"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b6cca9e1-64cb-4941-a65a-4d4f03671b39",
+      "name": "Merge Canvas data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1300,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5b2e483b-c043-4087-9fa5-00cfb0ebf3ba",
+      "name": "Normalize Canvas data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Normalize Canvas data\"\n// Input: Canvas assignment groups + assignments (merged), plus the course list\n// from the \"Canvas: active courses\" node. Output: one clean item per open assignment,\n// in the same shape the \"Demo semester\" node produces.\nconst courses = {};\nfor (const c of $('Canvas: active courses').all()) {\n  courses[c.json.id] = { code: c.json.course_code || '', name: c.json.name || '' };\n}\n\nconst groups = {};\nconst assignments = [];\nfor (const { json } of $input.all()) {\n  if ('group_weight' in json && Array.isArray(json.assignments)) {\n    const total = json.assignments.reduce((s, a) => s + (a.points_possible || 0), 0);\n    groups[json.id] = { name: json.name, weight: json.group_weight || null, total: total || null };\n  } else if ('assignment_group_id' in json) {\n    assignments.push(json);\n  }\n}\n\nreturn assignments\n  .filter((a) => a.due_at)\n  .map((a) => {\n    const g = groups[a.assignment_group_id] || { name: 'Assignments', weight: null, total: null };\n    const c = courses[a.course_id] || { code: '', name: '' };\n    const state = (a.submission || {}).workflow_state;\n    return {\n      json: {\n        id: String(a.id),\n        course_code: c.code,\n        course_name: c.name,\n        name: a.name,\n        due_at: a.due_at,\n        points_possible: a.points_possible || 0,\n        group_name: g.name,\n        group_weight: g.weight,\n        group_points_total: g.total,\n        submitted: state === 'submitted' || state === 'graded',\n        html_url: a.html_url || '',\n      },\n    };\n  });\n"
+      }
+    },
+    {
+      "id": "3dea87e4-10c2-4fdc-8303-35ff66b07070",
+      "name": "Score & plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Score & plan\"\n// Same algorithm as copilot/priority.py + copilot/planner.py in the repo:\n//   priority = 50% urgency + 35% grade impact + 15% workload pressure\n// then earliest-deadline-first study planning, load-balanced in 30-minute slices.\nconst EFFORT_RULES = [\n  [/\\bexam|midterm|final\\b/, 6], [/project|milestone|design doc|phase/, 7],\n  [/pitch|deck|presentation/, 5], [/case study|paper|essay|report/, 4.5],\n  [/\\blab\\b/, 3], [/homework|\\bhw\\b|problem set/, 2.5], [/quiz/, 1],\n  [/discussion|reflection|participation/, 0.75],\n];\nconst W = { urgency: 0.5, impact: 0.35, pressure: 0.15 };\nconst HALF_LIFE_H = 72, IMPACT_CAP = 15, HORIZON = 14;\nconst WEEKDAY_CAP = 4, WEEKEND_CAP = 5, MAX_PER_ITEM_DAY = 2.5, SLICE = 0.5;\n\nconst now = new Date();\nconst dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;\nconst r1 = (x) => Math.round(x * 10) / 10;\n\nfunction effort(a) {\n  const text = `${a.name} ${a.group_name}`.toLowerCase();\n  for (const [re, h] of EFFORT_RULES) if (re.test(text)) return h;\n  return 2;\n}\n\n// ---------- 1. Score ----------\nconst ranked = $input.all().map((i) => i.json).filter((a) => !a.submitted).map((a) => {\n  const due = new Date(a.due_at);\n  const est = effort(a);\n  const share = a.group_weight && a.group_points_total\n    ? (a.group_weight * a.points_possible) / a.group_points_total\n    : Math.min(a.points_possible / 10, IMPACT_CAP);\n  const hoursLeft = (due - now) / 36e5;\n  const urgency = hoursLeft <= 0 ? 1 : Math.exp((-Math.LN2 * hoursLeft) / HALF_LIFE_H);\n  const impact = Math.min(share / IMPACT_CAP, 1);\n  const pressure = Math.min(est / ((Math.max(hoursLeft, 1) / 24) * 4), 1);\n  const priority = r1(100 * (W.urgency * urgency + W.impact * impact + W.pressure * pressure));\n\n  const tier = hoursLeft <= 0 ? 'Overdue'\n    : hoursLeft <= 24 || priority >= 70 ? 'Today'\n    : hoursLeft <= 168 ? 'This week' : 'Later';\n  const risk = hoursLeft <= 0 || pressure >= 0.8 ? 'high' : pressure >= 0.45 ? 'medium' : 'low';\n\n  const reasons = [hoursLeft <= 0 ? 'past due'\n    : hoursLeft < 24 ? `due in ${Math.round(hoursLeft)}h` : `due in ${(hoursLeft / 24).toFixed(1)} days`];\n  if (share >= 5) reasons.push(`worth ${share.toFixed(1)}% of your ${a.course_code} grade`);\n  reasons.push(`~${est}h of work`);\n  if (risk === 'high' && hoursLeft > 0) reasons.push('tight on time, start now');\n\n  return { ...a, est_hours: est, grade_share: Math.round(share * 100) / 100, hours_left: r1(hoursLeft),\n           urgency: Math.round(urgency * 1000) / 1000, priority, tier, risk, reasons };\n}).sort((x, y) => y.priority - x.priority || new Date(x.due_at) - new Date(y.due_at));\n\n// ---------- 2. Plan ----------\nconst days = [...Array(HORIZON)].map((_, i) => { const d = new Date(now); d.setDate(d.getDate() + i); return d; });\nconst cap = {};\nfor (const d of days) cap[dayKey(d)] = [0, 6].includes(d.getDay()) ? WEEKEND_CAP : WEEKDAY_CAP;\nconst todayKey = dayKey(now);\ncap[todayKey] = Math.min(cap[todayKey], Math.max(0, 23 - now.getHours() - now.getMinutes() / 60));\nconst capacity0 = { ...cap };\n\nconst blocks = [], conflicts = [];\nconst queue = ranked.filter((a) => a.hours_left > 0)\n  .sort((x, y) => new Date(x.due_at) - new Date(y.due_at) || y.priority - x.priority);\nfor (const a of queue) {\n  const due = new Date(a.due_at);\n  const lastKey = dayKey(due);\n  const usable = days.map(dayKey).filter((k) => k < lastKey || (k === lastKey && due.getHours() >= 18));\n  const perDay = {};\n  let need = a.est_hours;\n  while (need > 0.01) {\n    const open = usable.filter((k) => cap[k] >= SLICE && (perDay[k] || 0) + SLICE <= MAX_PER_ITEM_DAY);\n    if (!open.length) break;\n    const k = open.reduce((best, x) => (cap[x] > cap[best] ? x : best)); // most free time, earliest on ties\n    cap[k] -= SLICE; perDay[k] = (perDay[k] || 0) + SLICE; need -= SLICE;\n  }\n  for (const k of Object.keys(perDay).sort()) {\n    blocks.push({ date: k, assignment_id: a.id, course_code: a.course_code, assignment_name: a.name, hours: perDay[k] });\n  }\n  if (need > 0.01) {\n    conflicts.push({ assignment_id: a.id, assignment_name: a.name, course_code: a.course_code,\n                     unscheduled_hours: r1(need), due_at: a.due_at });\n  }\n}\n\nconst workload = days.map((d) => {\n  const k = dayKey(d);\n  return { date: k, weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),\n           planned_hours: r1(blocks.filter((b) => b.date === k).reduce((s, b) => s + b.hours, 0)),\n           capacity: [0, 6].includes(d.getDay()) ? WEEKEND_CAP : WEEKDAY_CAP };\n});\n\n// ---------- 3. Rule-based coach note (replaced by the AI note when that node is on) ----------\nlet note = 'Nothing due in the next two weeks. Great time to get ahead on a project.';\nif (ranked.length) {\n  const t = ranked[0];\n  const parts = [`Start with ${t.name} for ${t.course_code}: ${t.reasons.join(', ')}.`];\n  const heavy = workload.reduce((m, d) => (d.planned_hours > m.planned_hours ? d : m), workload[0]);\n  if (heavy.planned_hours >= heavy.capacity) parts.push(`${heavy.weekday} is your heaviest day (${heavy.planned_hours}h planned), so front-load work before it.`);\n  parts.push(conflicts.length\n    ? `Heads up: ${conflicts[0].assignment_name} still needs about ${conflicts[0].unscheduled_hours}h that doesn't fit your schedule. Consider starting it early or asking for help.`\n    : 'Everything fits your schedule if you follow the plan.');\n  note = parts.join(' ');\n}\n\nreturn [{\n  json: {\n    generated_at: now.toISOString(),\n    coach_note: note,\n    coach_source: 'rules',\n    summary: {\n      open_assignments: ranked.length,\n      due_today: ranked.filter((a) => a.tier === 'Today' || a.tier === 'Overdue').length,\n      high_risk: ranked.filter((a) => a.risk === 'high').length,\n      planned_hours: r1(blocks.reduce((s, b) => s + b.hours, 0)),\n      conflicts: conflicts.length,\n    },\n    assignments: ranked,\n    plan: { blocks, workload, conflicts },\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "a37adab8-8146-4407-b982-473df9f6850f",
+      "name": "Send to dashboard",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        280
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "8578df83-20ac-4309-9887-d66f79973223",
+      "name": "AI coach",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.4, max_tokens: 220, messages: [{ role: 'system', content: 'You are a calm, practical study coach for a University of Florida student. In 3-4 short sentences: what to start first today and why, one thing to watch this week, and one encouraging line. Use only the facts given. No markdown, no emojis.' },{ role: 'user', content: JSON.stringify({ top: $json.assignments.slice(0, 6).map(a => ({ course: a.course_code, name: a.name, tier: a.tier, risk: a.risk, reasons: a.reasons })), week: $json.plan.workload.slice(0, 7), conflicts: $json.plan.conflicts }) }] }) }}",
+        "options": {}
+      },
+      "disabled": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a7a2b654-0c40-41ce-b9f7-af1b2e9b3423",
+      "name": "Build digest email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -60
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Build digest email\"\n// Turns the plan into an email-safe HTML digest. If the AI coach node ran,\n// its note replaces the rule-based one.\nconst data = $('Score & plan').first().json;\nconst ai = $input.first().json;\nconst aiNote = ai?.choices?.[0]?.message?.content?.trim();\nconst note = aiNote || data.coach_note;\n\nconst ORANGE = '#FA4616', BLUE = '#0021A5';\nconst RISK = { high: '#C62828', medium: '#E08A00', low: '#2E7D32' };\nconst esc = (s) => String(s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst fmt = (iso) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });\n\nconst row = (a) => `<tr>\n  <td style=\"padding:8px;border-bottom:1px solid #eee;font-weight:bold;color:${BLUE}\">${Math.round(a.priority)}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #eee\"><b>${esc(a.name)}</b><br>\n    <span style=\"color:#666;font-size:12px\">${esc(a.course_code)} \u00b7 ${esc(a.reasons.join('; '))}</span></td>\n  <td style=\"padding:8px;border-bottom:1px solid #eee;white-space:nowrap\">${fmt(a.due_at)}</td>\n  <td style=\"padding:8px;border-bottom:1px solid #eee;color:${RISK[a.risk]};font-weight:bold\">${a.risk.toUpperCase()}</td></tr>`;\n\nconst sections = ['Overdue', 'Today', 'This week', 'Later'].map((tier) => {\n  const items = data.assignments.filter((a) => a.tier === tier);\n  if (!items.length) return '';\n  return `<h3 style=\"color:${ORANGE};margin:20px 0 6px\">${tier} (${items.length})</h3>\n    <table width=\"100%\" cellspacing=\"0\" style=\"border-collapse:collapse;font-size:14px\">${items.map(row).join('')}</table>`;\n}).join('');\n\nconst todayKey = data.plan.workload[0]?.date;\nconst todayBlocks = data.plan.blocks.filter((b) => b.date === todayKey);\nconst todayList = todayBlocks.length\n  ? todayBlocks.map((b) => `<li>${b.hours}h \u00b7 ${esc(b.course_code)}: ${esc(b.assignment_name)}</li>`).join('')\n  : '<li>No study blocks scheduled today.</li>';\nconst week = data.plan.workload.slice(0, 7).map((d) =>\n  `<td style=\"text-align:center;font-size:12px;padding:6px;background:${d.planned_hours >= d.capacity ? '#FFE3D9' : '#EEF1FB'}\">${d.weekday}<br><b>${d.planned_hours}h</b></td>`).join('');\nconst conflicts = data.plan.conflicts.map((c) =>\n  `<li>${esc(c.assignment_name)} (${esc(c.course_code)}): ${c.unscheduled_hours}h won't fit before it's due</li>`).join('');\n\nconst html = `<div style=\"background:#f4f5f7;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#222\">\n<div style=\"max-width:640px;margin:auto;background:#fff;border-radius:10px;overflow:hidden\">\n<div style=\"background:${BLUE};color:#fff;padding:20px 24px\">\n  <div style=\"font-size:12px;letter-spacing:1px;color:${ORANGE};font-weight:bold\">GATOR DEADLINE COPILOT</div>\n  <div style=\"font-size:22px;font-weight:bold;margin-top:4px\">Your plan for ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>\n  <div style=\"font-size:13px;opacity:.85;margin-top:4px\">${data.summary.open_assignments} open assignments \u00b7 ${data.summary.planned_hours}h planned over 2 weeks</div>\n</div>\n<div style=\"padding:20px 24px\">\n  <div style=\"background:#FFF4EF;border-left:4px solid ${ORANGE};padding:12px 14px;font-size:14px;line-height:1.5\"><b>Coach:</b> ${esc(note)}</div>\n  <h3 style=\"color:${ORANGE};margin:20px 0 6px\">Today's study blocks</h3><ul style=\"font-size:14px\">${todayList}</ul>\n  ${sections}\n  <h3 style=\"color:${ORANGE};margin:20px 0 6px\">This week's workload</h3><table cellspacing=\"4\"><tr>${week}</tr></table>\n  ${conflicts ? `<h3 style=\"color:#C62828;margin:20px 0 6px\">Conflicts</h3><ul style=\"font-size:14px\">${conflicts}</ul>` : ''}\n</div></div></div>`;\n\nconst top = data.assignments[0];\nreturn [{\n  json: {\n    subject: `\ud83d\udc0a ${data.summary.due_today} due soon \u00b7 start with ${top ? top.name : 'nothing urgent'}`,\n    html,\n    coach_note: note,\n    coach_source: aiNote ? 'llm' : 'rules',\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "c17e18de-bf53-4de0-a3c9-50e787d62f84",
+      "name": "Email me the digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2420,
+        -60
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.digest_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Every weekday 7am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard API": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Demo mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo mode?": {
+      "main": [
+        [
+          {
+            "node": "Demo semester",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Canvas: active courses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canvas: active courses": {
+      "main": [
+        [
+          {
+            "node": "Canvas: assignment groups",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Canvas: upcoming assignments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canvas: assignment groups": {
+      "main": [
+        [
+          {
+            "node": "Merge Canvas data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canvas: upcoming assignments": {
+      "main": [
+        [
+          {
+            "node": "Merge Canvas data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Canvas data": {
+      "main": [
+        [
+          {
+            "node": "Normalize Canvas data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo semester": {
+      "main": [
+        [
+          {
+            "node": "Score & plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Canvas data": {
+      "main": [
+        [
+          {
+            "node": "Score & plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score & plan": {
+      "main": [
+        [
+          {
+            "node": "AI coach",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI coach": {
+      "main": [
+        [
+          {
+            "node": "Build digest email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest email": {
+      "main": [
+        [
+          {
+            "node": "Email me the digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
