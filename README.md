@@ -10,7 +10,7 @@ Built three ways to show the full automation stack:
 | **Automation** | n8n | 19-node workflow: schedule + webhook triggers, Canvas API calls, scoring, AI coach, Gmail delivery, JSON API for the dashboard |
 | **Dashboard** | Lovable | React dashboard with priority list, workload chart, calendar and a live "what-if" planner |
 
-**Live dashboard:** _LOVABLE_URL_
+<p align="center"><img src="docs/dashboard.png" width="420" alt="Lovable dashboard"></p>
 
 ![n8n workflow](docs/n8n-workflow.png)
 
