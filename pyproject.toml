@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gator-deadline-copilot"
+version = "1.1.0"
+description = "Prioritizes UF Canvas assignments and plans study time."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Shana Viner" }]
+dependencies = ["requests>=2.31"]
+
+[tool.setuptools]
+packages = ["copilot"]

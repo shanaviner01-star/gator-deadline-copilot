@@ -73,7 +73,7 @@ An email-safe HTML digest with today's study blocks, the ranked list, a weekly w
 ```bash
 pip install -r requirements.txt
 python main.py --demo --html digest.html --json plan.json   # demo semester, no login needed
-python -m pytest                                            # 7 unit tests
+python -m pytest                                            # 9 unit tests
 
 # Real UF Canvas: Canvas > Account > Settings > New Access Token
 export CANVAS_TOKEN=...            # never commit this
@@ -109,6 +109,14 @@ n8n/
   code/          JavaScript for each n8n Code node
   build_workflow.py
   gator-deadline-copilot.workflow.json
+```
+
+## Use it from an AI assistant
+
+The companion project **[gator-study-mcp](https://github.com/shanaviner01-star/gator-study-mcp)** wraps this engine in an MCP server, so Claude, ChatGPT or Cursor can answer "what should I work on tonight?" with these scores and plans. The engine installs as a package:
+
+```bash
+pip install git+https://github.com/shanaviner01-star/gator-deadline-copilot.git
 ```
 
 ## Design choices
